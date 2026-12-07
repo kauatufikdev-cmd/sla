@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uma pergunta pra você</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============ CORES (mude aqui se quiser outro clima) ============ */
+    :root {
+      --vinho: #3a0a1f;
+      --rosa: #ff4d79;
+      --rosa-escuro: #d62f5c;
+      --blush: #ffe3ea;
+      --branco: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Fredoka', system-ui, sans-serif;
+      color: var(--branco);
+      /* Se o vídeo não carregar, aparece este fundo */
+      background: radial-gradient(circle at 30% 20%, #7a1d44, var(--vinho) 70%);
+      overflow-x: hidden;
+    }
+
+    /* ============ VÍDEO DE FUNDO ============ */
+    .video-fundo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+    }
+
+    .camada {
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 10, 31, 0.55);
+      z-index: -1;
+    }
+
+    /* ============ CARTÃO CENTRAL ============ */
+    .tela {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .cartao {
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+      padding: 36px 24px 32px;
+      background: rgba(58, 10, 31, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 28px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .cartao.entrar { animation: aparecer 0.5s ease-out; }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .coracao-grande {
+      font-size: 64px;
+      line-height: 1;
+      display: inline-block;
+      animation: bater 1.2s infinite;
+    }
+
+    @keyframes bater {
+      0%, 100% { transform: scale(1); }
+      15%      { transform: scale(1.18); }
+      30%      { transform: scale(1); }
+      45%      { transform: scale(1.12); }
+    }
+
+    h1 {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      font-size: clamp(40px, 11vw, 58px);
+      line-height: 1.05;
+      margin: 12px 0 8px;
+      overflow-wrap: break-word;
+    }
+
+    .mensagem {
+      min-height: 52px;
+      margin: 0 0 22px;
+      font-size: 18px;
+      color: var(--blush);
+      overflow-wrap: break-word;
+    }
+
+    /* ============ BOTÕES ============ */
+    .botoes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 90px;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      border-radius: 999px;
+      touch-action: manipulation;
+      transition: transform 0.2s, background 0.2s, font-size 0.25s, padding 0.25s;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--branco);
+      outline-offset: 3px;
+    }
+
+    .btn-sim {
+      background: var(--rosa);
+      color: var(--branco);
+      font-size: 22px;
+      padding: 14px 34px;
+      max-width: 100%;
+    }
+    .btn-sim:hover { background: var(--rosa-escuro); transform: scale(1.06); }
+
+    .btn-nao {
+      background: var(--blush);
+      color: var(--vinho);
+      font-size: 18px;
+      padding: 12px 26px;
+      /* "left" e "top" animados fazem o botão deslizar quando foge */
+      transition: transform 0.2s, background 0.2s, font-size 0.25s, padding 0.25s,
+                  left 0.28s ease-out, top 0.28s ease-out;
+      z-index: 5;
+    }
+
+    /* Treme quando clica no "Não" */
+    .tremer { animation: tremer 0.45s; }
+
+    @keyframes tremer {
+      0%, 100% { transform: translateX(0) rotate(0); }
+      20% { transform: translateX(-12px) rotate(-6deg); }
+      40% { transform: translateX(12px) rotate(6deg); }
+      60% { transform: translateX(-9px) rotate(-4deg); }
+      80% { transform: translateX(9px) rotate(4deg); }
+    }
+
+    .progresso {
+      font-size: 14px;
+      color: var(--blush);
+      margin-bottom: 6px;
+    }
+
+    .pergunta {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      font-size: clamp(34px, 9vw, 46px);
+      line-height: 1.1;
+      margin: 8px 0 12px;
+    }
+
+    /* ============ AVISO GIGANTE (VOCÊ TÁ DOIDA) ============ */
+    .aviso {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(58, 10, 31, 0.92);
+      animation: aparecer 0.25s ease-out;
+    }
+    .aviso[hidden] { display: none; }
+
+    .aviso-caixa { text-align: center; max-width: 720px; }
+
+    .aviso-grande {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      font-size: clamp(52px, 17vw, 130px);
+      line-height: 0.95;
+      margin: 0 0 12px;
+      color: var(--rosa);
+      animation: pulsar 0.6s ease-in-out infinite alternate;
+      overflow-wrap: break-word;
+    }
+
+    @keyframes pulsar {
+      from { transform: scale(1) rotate(-2deg); }
+      to   { transform: scale(1.06) rotate(2deg); }
+    }
+
+    .aviso-pequeno {
+      font-size: clamp(18px, 5vw, 26px);
+      margin: 0 0 26px;
+      color: var(--blush);
+    }
+
+    /* ============ CORAÇÕES CAINDO ============ */
+    .chuva {
+      position: fixed;
+      top: -40px;
+      pointer-events: none;
+      animation: cair linear forwards;
+      z-index: 60;
+    }
+
+    @keyframes cair {
+      to { transform: translateY(115vh) rotate(40deg); opacity: 0.4; }
+    }
+
+    /* ============ CELULAR / TELAS PEQUENAS ============ */
+    @media (max-width: 420px) {
+      .cartao { padding: 28px 16px 24px; border-radius: 22px; }
+      .coracao-grande { font-size: 52px; }
+      .mensagem { font-size: 16px; }
+      .btn-sim { font-size: 20px; padding: 12px 28px; }
+      .btn-nao { font-size: 16px; padding: 10px 22px; }
+    }
+
+    /* Respeita quem prefere menos movimento */
+    @media (prefers-reduced-motion: reduce) {
+      .coracao-grande, .tremer, .cartao.entrar, .aviso-grande { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Coloque seu vídeo na mesma pasta deste arquivo com o nome fundo.mp4 -->
+  <video class="video-fundo" autoplay muted loop playsinline>
+    <source src="fundo.mp4" type="video/mp4">
+  </video>
+  <div class="camada"></div>
+
+  <main class="tela">
+    <section class="cartao entrar" id="cartao">
+      <div class="coracao-grande" aria-hidden="true">❤️</div>
+      <h1 id="titulo">Você me ama?</h1>
+      <p class="mensagem" id="mensagem">Responde com sinceridade...</p>
+
+      <div class="botoes" id="botoes">
+        <button class="btn-sim" id="btnSim">Sim</button>
+        <button class="btn-nao" id="btnNao">Não</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Aviso gigante que aparece quando ela finalmente consegue clicar no Não -->
+  <div class="aviso" id="aviso" hidden role="alertdialog" aria-labelledby="avisoTitulo">
+    <div class="aviso-caixa">
+      <p class="aviso-grande" id="avisoTitulo">VOCÊ TÁ DOIDA?!</p>
+      <p class="aviso-pequeno">Clica no Sim, sua loucaaaa!</p>
+      <button class="btn-sim" id="btnFechar">Tá bom, vou clicar no Sim</button>
+    </div>
+  </div>
+
+  <script>
+    /* ===================================================
+       PARTE 1 — AS MENSAGENS (edite do seu jeito!)
+       =================================================== */
+
+    // Frases quando o Não consegue fugir
+    const frasesFuga = [
+      "Ei, o Não fugiu! Tenta de novo 😏",
+      "Ele fugiu de novo! Você é insistente, hein 😂"
+    ];
+
+    // Frases que aparecem cada vez que ela clica no "Não" de verdade
+    const frasesNao = [
+      "Eu vou ficar triste, hein... 🥺",
+      "Tem certeza? Pensa direito...",
+      "Olha o tamanho do botão do Sim, ele quer você",
+      "Última chance de clicar no Sim!",
+      "Já desistiu do Não? Clica no Sim logo 😤"
+    ];
+
+    // Perguntas que aparecem depois do "Sim"
+    // "respostaNao" é o que aparece se ela clicar em Não
+    const perguntas = [
+      { texto: "Você me ama mesmo?",
+        respostaNao: "Resposta errada! Tenta de novo 😌" },
+      { texto: "Me ama mais que pizza?",
+        respostaNao: "Ai, que ofensa... pensa de novo 🍕" },
+      { texto: "Vai me aguentar pra sempre?",
+        respostaNao: "Não existe a opção Não aqui 😜" },
+      { texto: "Me ama mesmo quando eu sou chato?",
+        respostaNao: "Mentira, você sabe que ama 🙄" },
+      { texto: "Vai ficar comigo até ficar velhinha?",
+        respostaNao: "Vou fingir que não vi essa resposta 👀" }
+    ];
+
+    // Mensagem final (escreva algo seu aqui!)
+    const tituloFinal = "Eu também te amo! ❤️";
+    const textoFinal  = "Obrigado por existir na minha vida. Esse site foi feito com muito carinho, só pra você.";
+
+    // Quantas vezes o botão Não foge antes de deixar clicar
+    const MAX_FUGAS = 2;
+
+
+    /* ===================================================
+       PARTE 2 — PEGANDO OS ELEMENTOS DA PÁGINA
+       =================================================== */
+    const cartao     = document.getElementById("cartao");
+    const titulo     = document.getElementById("titulo");
+    const mensagem   = document.getElementById("mensagem");
+    const btnSim     = document.getElementById("btnSim");
+    const btnNao     = document.getElementById("btnNao");
+    const botoes     = document.getElementById("botoes");
+    const aviso      = document.getElementById("aviso");
+    const btnFechar  = document.getElementById("btnFechar");
+
+    // Variáveis que guardam o "estado" da página
+    let cliquesNao = 0;        // quantas vezes clicou no Não (de verdade)
+    let fugas = 0;             // quantas vezes o Não já fugiu
+    let etapa = "inicio";      // "inicio" ou "quiz"
+    let perguntaAtual = 0;     // qual pergunta do quiz estamos
+    let avisoMostrado = false; // o aviso gigante já apareceu?
+    let bloqueioAte = 0;       // evita clique "sem querer" logo depois da fuga
+
+
+    /* ===================================================
+       PARTE 3 — O BOTÃO "NÃO" FOGE
+       =================================================== */
+
+    // Calcula a distância entre dois pontos
+    function distancia(x1, y1, x2, y2) {
+      return Math.hypot(x1 - x2, y1 - y2);
+    }
+
+    // Verifica se o novo lugar do Não bateria no botão Sim
+    function sobrepoe(x, y, w, h, r) {
+      return x < r.right + 10 && x + w > r.left - 10 &&
+             y < r.bottom + 10 && y + h > r.top - 10;
+    }
+
+    function fugir() {
+      fugas++;
+      bloqueioAte = Date.now() + 450; // ignora cliques logo após fugir
+
+      // Posição atual do botão
+      const atual = btnNao.getBoundingClientRect();
+
+      // Na primeira fuga, tira o botão do fluxo e prende na posição atual
+      if (btnNao.style.position !== "fixed") {
+        btnNao.style.position = "fixed";
+        btnNao.style.margin = "0";
+        btnNao.style.left = atual.left + "px";
+        btnNao.style.top = atual.top + "px";
+        void btnNao.offsetWidth; // força o navegador a "enxergar" a posição inicial
+      }
+
+      const w = btnNao.offsetWidth;
+      const h = btnNao.offsetHeight;
+      const margem = 12;
+      const maxX = window.innerWidth - w - margem;
+      const maxY = window.innerHeight - h - margem;
+      const rSim = btnSim.getBoundingClientRect();
+
+      // Sorteia um lugar novo, longe do atual e fora do botão Sim
+      let x, y, tentativas = 0;
+      do {
+        x = margem + Math.random() * (maxX - margem);
+        y = margem + Math.random() * (maxY - margem);
+        tentativas++;
+      } while (tentativas < 40 &&
+               (distancia(x, y, atual.left, atual.top) < 150 || sobrepoe(x, y, w, h, rSim)));
+
+      btnNao.style.left = x + "px";
+      btnNao.style.top = y + "px";
+
+      mensagem.textContent = frasesFuga[Math.min(fugas, frasesFuga.length) - 1];
+    }
+
+    // Quando o mouse chega perto, o botão foge (só computador)
+    btnNao.addEventListener("pointerenter", function (e) {
+      if (e.pointerType === "mouse" && etapa === "inicio" && fugas < MAX_FUGAS) {
+        fugir();
+      }
+    });
+
+    // No celular, o botão foge assim que o dedo encosta
+    btnNao.addEventListener("pointerdown", function (e) {
+      if (etapa === "inicio" && fugas < MAX_FUGAS) {
+        e.preventDefault();
+        fugir();
+      }
+    });
+
+
+    /* ===================================================
+       PARTE 4 — CLICOU NO "NÃO"
+       =================================================== */
+    function clicouNao() {
+      // Ignora o clique que vem logo depois de uma fuga
+      if (Date.now() < bloqueioAte) return;
+
+      // Pelo teclado (Enter), o botão também foge
+      if (etapa === "inicio" && fugas < MAX_FUGAS) {
+        fugir();
+        return;
+      }
+
+      if (etapa === "inicio") {
+        // Devolve o botão pro lugar de origem
+        btnNao.style.position = "";
+        btnNao.style.left = "";
+        btnNao.style.top = "";
+        btnNao.style.margin = "";
+
+        cliquesNao++;
+
+        // Primeira vez que ela consegue clicar: aviso gigante!
+        if (!avisoMostrado) {
+          avisoMostrado = true;
+          mostrarAviso();
+        } else {
+          mensagem.textContent = frasesNao[(cliquesNao - 2) % frasesNao.length];
+        }
+
+        // O Sim cresce (com limite pra não estourar a tela) e o Não encolhe
+        const tamanhoSim = Math.min(22 + cliquesNao * 4, 40);
+        btnSim.style.fontSize = tamanhoSim + "px";
+        btnSim.style.padding = Math.min(14 + cliquesNao * 2, 24) + "px " +
+                               Math.min(34 + cliquesNao * 5, 70) + "px";
+
+        btnNao.style.fontSize = Math.max(18 - cliquesNao * 1.5, 9) + "px";
+        btnNao.style.padding = "8px " + Math.max(26 - cliquesNao * 3, 10) + "px";
+
+        // Depois de alguns cliques, o botão Não some de vez
+        if (cliquesNao >= 6) {
+          btnNao.style.display = "none";
+          mensagem.textContent = "Ops, o botão Não sumiu. Só sobrou o Sim 😈";
+        }
+      } else {
+        // Dentro do quiz: mostra a resposta engraçada da pergunta
+        mensagem.textContent = perguntas[perguntaAtual].respostaNao;
+      }
+
+      // Faz o cartão tremer
+      cartao.classList.remove("tremer");
+      void cartao.offsetWidth; // truque pra reiniciar a animação
+      cartao.classList.add("tremer");
+    }
+
+    function mostrarAviso() {
+      aviso.hidden = false;
+      // Vibra o celular, se ele deixar
+      if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+      btnFechar.focus();
+    }
+
+    btnFechar.addEventListener("click", function () {
+      aviso.hidden = true;
+      mensagem.textContent = "Agora clica no Sim, vai 👇";
+    });
+
+
+    /* ===================================================
+       PARTE 5 — CLICOU NO "SIM"
+       =================================================== */
+    function clicouSim() {
+      if (etapa === "inicio") {
+        // Primeiro Sim: começa o quiz
+        etapa = "quiz";
+        perguntaAtual = 0;
+
+        // Volta os botões ao normal (inclusive o Não, que pode estar escondido)
+        btnSim.removeAttribute("style");
+        btnNao.removeAttribute("style");
+
+        chuvaDeCoracoes(18);
+        mostrarPergunta();
+      } else {
+        // Sim dentro do quiz: vai pra próxima pergunta
+        perguntaAtual++;
+        chuvaDeCoracoes(10);
+
+        if (perguntaAtual < perguntas.length) {
+          mostrarPergunta();
+        } else {
+          mostrarFinal();
+        }
+      }
+    }
+
+    function mostrarPergunta() {
+      titulo.textContent = perguntas[perguntaAtual].texto;
+      titulo.className = "pergunta";
+      mensagem.textContent = "Pergunta " + (perguntaAtual + 1) + " de " + perguntas.length;
+      mensagem.className = "mensagem progresso";
+      reiniciarEntrada();
+    }
+
+    function mostrarFinal() {
+      titulo.textContent = tituloFinal;
+      mensagem.textContent = textoFinal;
+      mensagem.className = "mensagem";
+      botoes.style.display = "none";
+      reiniciarEntrada();
+
+      // Chuva grande de corações
+      chuvaDeCoracoes(60);
+      setInterval(function () { chuvaDeCoracoes(6); }, 1500);
+    }
+
+    function reiniciarEntrada() {
+      cartao.classList.remove("entrar");
+      void cartao.offsetWidth;
+      cartao.classList.add("entrar");
+    }
+
+
+    /* ===================================================
+       PARTE 6 — CORAÇÕES CAINDO
+       =================================================== */
+    function chuvaDeCoracoes(quantidade) {
+      const emojis = ["❤️", "💖", "💕", "💗", "🌹"];
+
+      for (let i = 0; i < quantidade; i++) {
+        const coracao = document.createElement("div");
+        coracao.className = "chuva";
+        coracao.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+
+        // Posição, tamanho e velocidade aleatórios
+        coracao.style.left = Math.random() * 95 + "vw";
+        coracao.style.fontSize = (16 + Math.random() * 26) + "px";
+        coracao.style.animationDuration = (3 + Math.random() * 3) + "s";
+        coracao.style.animationDelay = (Math.random() * 0.8) + "s";
+
+        document.body.appendChild(coracao);
+
+        // Remove o coração da página depois que ele cair
+        setTimeout(function () { coracao.remove(); }, 7500);
+      }
+    }
+
+
+    /* ===================================================
+       PARTE 7 — LIGANDO OS BOTÕES ÀS FUNÇÕES
+       =================================================== */
+    btnSim.addEventListener("click", clicouSim);
+    btnNao.addEventListener("click", clicouNao);
+  </script>
+
+</body>
+</html>
